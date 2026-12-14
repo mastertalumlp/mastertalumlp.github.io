@@ -61,7 +61,7 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
     <label for="code">Code d’accès</label><input id="code" type="text" autocomplete="off" spellcheck="false">
     <p class="hint">Votre code personnel vous a été envoyé par e-mail.</p>
     <div id="adminbox" hidden><label style="font-weight:400"><input id="restart" type="checkbox"> Test admin : recommencer ma tentative</label></div>
-    <button id="go">Commencer l’examen</button><button id="demo" type="button" class="sec">Faire un essai (non noté)</button>
+    <button id="go">Commencer l’examen</button><button id="demo" type="button" class="sec">Faire un essai (non noté, à tout moment)</button>
   </section>
   <section id="quiz" class="card" hidden>
     <div id="pbadge" hidden>Essai – non noté</div>
@@ -76,8 +76,7 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
 </main>
 <script>
 // =====================  RÉGLAGES DE L'EXAMEN (à adapter)  =====================
-const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.dev
-const CONFIG = {
+const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.devconst CONFIG = {
   titre: 'Examen en ligne – Méthodes et Outils en TAL (Master TAL)',
   contact: 'votre enseignante',    // affiché en cas de problème, ex. une adresse e-mail
   maxSorties: 5,                   // doit correspondre à MAX_FLAGS du Worker
@@ -85,14 +84,18 @@ const CONFIG = {
   filigraneDemo: 'Questions de Démo.',
   // Consignes affichées avant la connexion (HTML autorisé ici, c'est vous qui l'écrivez).
   consignes: `
+    <div style="background:#fff7e6;border:1px solid #f0d49b;border-radius:6px;padding:12px 14px;margin:16px 0">
+      <strong>À lire avant de commencer.</strong> Étant donné les conditions extraordinaires dans lesquelles se déroule cette évaluation, si ce type d’examen n’est pas possible pour vous (problèmes de connexion ou autres), une <strong>évaluation écrite sur papier</strong> vous sera proposée début janvier.
+      En revanche, <strong>cliquer sur « Commencer l’examen » signifie que vous acceptez cette évaluation en ligne</strong> : vous n’aurez alors pas droit à une autre évaluation en janvier.
+    </div>
     <h3>Consignes</h3>
     <ul>
       <li><strong>Date :</strong> vendredi 18 décembre 2026. Vous choisissez votre créneau : <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et une seule fois.</li>
+      <li><strong>Nous vous conseillons vivement de faire un essai (non noté) avant de commencer l’examen</strong>, avec le bouton « Faire un essai » en bas de cette page. Les questions de démonstration sont accessibles à tout moment, y compris en dehors des créneaux d’examen, et autant de fois que vous le souhaitez.</li>
       <li>L’examen peut se passer sur ordinateur (recommandé) ou sur téléphone. Prévoyez une connexion stable et environ 20 minutes.</li>
-      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (<strong>90 secondes</strong> chacune), des séries d’affirmations <strong>vrai / faux</strong> (<strong>20 secondes</strong> par affirmation) et des questions à réponse rédigée (<strong>4 minutes</strong>).</li>
+      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (<strong>60 secondes</strong> chacune), des séries d’affirmations <strong>vrai / faux</strong> (<strong>20 secondes</strong> par affirmation) et des questions à réponse rédigée (<strong>4 minutes</strong>).</li>
+      <li>Les étudiants bénéficiant d’un <strong>tiers-temps</strong> disposent automatiquement de durées adaptées (majorées d’un tiers) pour chaque question ; aucune démarche n’est nécessaire le jour de l’examen.</li>
       <li>Chaque question a son propre minuteur. À la fin du temps, la réponse en cours est envoyée automatiquement. <strong>Il est impossible de revenir en arrière.</strong></li>
-      <li>Les questions sont tirées au hasard parmi plusieurs variantes : chaque étudiant reçoit un sujet différent.</li>
-      <li>Vous n’avez droit qu’à <strong>une seule tentative</strong>. Un essai non noté (questions de démonstration) est possible à tout moment avant l’examen.</li>
     </ul>
     <h3>⚠️ Règles</h3>
     <ul>
@@ -108,6 +111,7 @@ const CONFIG = {
       <li>Vrai / faux : 1 point par affirmation correctement jugée ; pas de points négatifs.</li>
       <li>Questions rédigées : 5 points chacune, corrigées par l’enseignante après l’examen.</li>
       <li>Une absence de réponse ou une réponse hors délai vaut 0.</li>
+      <li>L’examen totalise 23 points. <strong>Note finale sur 20 = somme des points obtenus − 3.</strong></li>
     </ul>`
 };
 // ===============================================================================
@@ -157,7 +161,7 @@ function render(d) {
   if (d.done) {
     $('bar').hidden = true;
     $('endH').textContent = practice ? 'Essai terminé' : 'Examen terminé';
-    $('endP').textContent = practice ? 'Ce n’était qu’un essai, non noté. Revenez à la page de connexion pour passer l’examen lorsque la fenêtre d’examen sera ouverte.' : 'Vos réponses ont été enregistrées. Vous pouvez fermer cette page.';
+    $('endP').textContent = practice ? 'Ce n’était qu’un essai, non noté. Vous pouvez le refaire autant de fois que vous le souhaitez. Revenez à la page de connexion pour passer l’examen pendant l’un des créneaux.' : 'Vos réponses ont été enregistrées. Vous pouvez fermer cette page.';
     $('back').hidden = !practice; show('end'); return;
   }
   if (d.break) {
@@ -173,7 +177,7 @@ function render(d) {
     return;
   }
   show('quiz'); busy = false; $('pbadge').hidden = !practice;
-  const wm = practice ? CONFIG.filigraneDemo : CONFIG.filigrane;
+  const wm = (practice ? CONFIG.filigraneDemo : CONFIG.filigrane) + ' ' + email;
   if ($('mark').dataset.t !== wm) { $('mark').replaceChildren(...Array.from({ length: 70 }, () => el('span', { textContent: wm }))); $('mark').dataset.t = wm; }
   cur = d.idx; kind = d.kind; $('count').textContent = 'Étape ' + d.idx + ' sur ' + d.total;
   const box = $('q'); box.replaceChildren(); // tout le contenu des questions est inséré comme texte, jamais comme HTML

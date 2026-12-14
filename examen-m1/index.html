@@ -38,6 +38,7 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
 #pbadge{width:fit-content;background:#eaf4f5;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:2px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
 #btext{font-size:20px}
 #warn{background:#fbeae6;color:var(--warn);border:1px solid #e3b4a9;border-radius:6px;padding:10px 12px;margin-bottom:16px}
+#mark span{white-space:pre-line;text-align:center;display:inline-block}
 #mark{position:fixed;inset:-50%;display:flex;flex-wrap:wrap;gap:50px 80px;transform:rotate(-20deg);opacity:.10;pointer-events:none;font:600 17px sans-serif;z-index:5;overflow:hidden}
 #consignes li{margin:6px 0}
 @media (prefers-reduced-motion:reduce){#bar{transition:none}}
@@ -77,8 +78,7 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
 <script>
 // =====================  RÉGLAGES DE L'EXAMEN (à adapter)  =====================
 const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.devconst
-
-CONFIG = {
+const CONFIG = {
   titre: 'Examen en ligne – Méthodes et Outils en TAL (Master TAL)',
   contact: 'votre enseignante',    // affiché en cas de problème, ex. une adresse e-mail
   maxSorties: 5,                   // doit correspondre à MAX_FLAGS du Worker
@@ -92,10 +92,10 @@ CONFIG = {
     </div>
     <h3>Consignes</h3>
     <ul>
-      <li><strong>Date : vendredi 18 décembre 2026</strong>. L'examen est accessible au choix <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et <strong>une seule fois</strong>.</li>
+      <li><strong>Date :</strong> vendredi 18 décembre 2026. Vous choisissez votre créneau : <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et une seule fois.</li>
       <li><strong>Nous vous conseillons vivement de faire un essai (non noté) avant de commencer l’examen</strong>, avec le bouton « Faire un essai » en bas de cette page. Les questions de démonstration sont accessibles à tout moment, y compris en dehors des créneaux d’examen, et autant de fois que vous le souhaitez.</li>
       <li>L’examen peut se passer sur ordinateur (recommandé) ou sur téléphone. Prévoyez une connexion stable et environ 20 minutes.</li>
-      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (60 secondes chacune), des séries d’affirmations vrai / faux (20 secondes par affirmation) et des questions ouvertes (réponse en 2-3 phrases, pour 4 minutes).</li>
+      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (<strong>60 secondes</strong> chacune), des séries d’affirmations <strong>vrai / faux</strong> (<strong>20 secondes</strong> par affirmation) et des questions à réponse rédigée (<strong>4 minutes</strong>).</li>
       <li>Les étudiants bénéficiant d’un <strong>tiers-temps</strong> disposent automatiquement de durées adaptées (majorées d’un tiers) pour chaque question ; aucune démarche n’est nécessaire le jour de l’examen.</li>
       <li>Chaque question a son propre minuteur. À la fin du temps, la réponse en cours est envoyée automatiquement. <strong>Il est impossible de revenir en arrière.</strong></li>
     </ul>
@@ -180,7 +180,7 @@ function render(d) {
     return;
   }
   show('quiz'); busy = false; $('pbadge').hidden = !practice;
-  const wm = (practice ? CONFIG.filigraneDemo : CONFIG.filigrane) + ' ' + email;
+  const wm = (practice ? CONFIG.filigraneDemo : CONFIG.filigrane) + '\n' + email; // deux lignes : message, puis adresse
   if ($('mark').dataset.t !== wm) { $('mark').replaceChildren(...Array.from({ length: 70 }, () => el('span', { textContent: wm }))); $('mark').dataset.t = wm; }
   cur = d.idx; kind = d.kind; $('count').textContent = 'Étape ' + d.idx + ' sur ' + d.total;
   const box = $('q'); box.replaceChildren(); // tout le contenu des questions est inséré comme texte, jamais comme HTML
@@ -211,7 +211,9 @@ function render(d) {
     });
   }
   $('next').disabled = false;
-  total = d.remaining || 1; deadline = Date.now() + d.remaining * 1000;
+  const rem = Number.isFinite(d.remaining) && d.remaining > 0 ? d.remaining : 0;
+  if (!rem) { $('err').textContent = 'Erreur de configuration du minuteur : prévenez votre enseignante.'; console.error('remaining invalide', d.remaining); }
+  total = rem || 1; deadline = Date.now() + (rem || 3600) * 1000;
   $('bar').hidden = false; tick();
   timer = setInterval(tick, 250);
   const first = box.querySelector('textarea'); if (first && matchMedia('(hover:hover)').matches) first.focus({ preventScroll: true }); // pas de clavier imposé sur téléphone

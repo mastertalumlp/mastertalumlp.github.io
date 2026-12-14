@@ -76,7 +76,9 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
 </main>
 <script>
 // =====================  RÉGLAGES DE L'EXAMEN (à adapter)  =====================
-const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.devconst CONFIG = {
+const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.devconst
+
+CONFIG = {
   titre: 'Examen en ligne – Méthodes et Outils en TAL (Master TAL)',
   contact: 'votre enseignante',    // affiché en cas de problème, ex. une adresse e-mail
   maxSorties: 5,                   // doit correspondre à MAX_FLAGS du Worker

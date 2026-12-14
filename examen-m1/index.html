@@ -57,8 +57,8 @@ button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);ma
     <hr style="border:0;border-top:1px solid var(--line);margin:26px 0 4px">
     <h3>Connexion</h3>
     <label for="name">Nom complet</label><input id="name" type="text" autocomplete="name">
-    <label for="email">E-mail universitaire</label><input id="email" type="email" autocomplete="email">
-    <label for="code">Code d’accès</label><input id="code" type="text" autocomplete="off" spellcheck="false">
+    <label for="email">E-mail universitaire (copier-coller du message reçu par e-mail)</label><input id="email" type="email" autocomplete="email">
+    <label for="code">Code d’accès (copier-coller du message reçu par e-mail)</label><input id="code" type="text" autocomplete="off" spellcheck="false">
     <p class="hint">Votre code personnel vous a été envoyé par e-mail.</p>
     <div id="adminbox" hidden><label style="font-weight:400"><input id="restart" type="checkbox"> Test admin : recommencer ma tentative</label></div>
     <button id="go">Commencer l’examen</button><button id="demo" type="button" class="sec">Faire un essai (non noté, à tout moment)</button>
@@ -92,10 +92,10 @@ CONFIG = {
     </div>
     <h3>Consignes</h3>
     <ul>
-      <li><strong>Date :</strong> vendredi 18 décembre 2026. Vous choisissez votre créneau : <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et une seule fois.</li>
+      <li><strong>Date : vendredi 18 décembre 2026</strong>. L'examen est accessible au choix <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et <strong>une seule fois</strong>.</li>
       <li><strong>Nous vous conseillons vivement de faire un essai (non noté) avant de commencer l’examen</strong>, avec le bouton « Faire un essai » en bas de cette page. Les questions de démonstration sont accessibles à tout moment, y compris en dehors des créneaux d’examen, et autant de fois que vous le souhaitez.</li>
       <li>L’examen peut se passer sur ordinateur (recommandé) ou sur téléphone. Prévoyez une connexion stable et environ 20 minutes.</li>
-      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (<strong>60 secondes</strong> chacune), des séries d’affirmations <strong>vrai / faux</strong> (<strong>20 secondes</strong> par affirmation) et des questions à réponse rédigée (<strong>4 minutes</strong>).</li>
+      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (60 secondes chacune), des séries d’affirmations vrai / faux (20 secondes par affirmation) et des questions ouvertes (réponse en 2-3 phrases, pour 4 minutes).</li>
       <li>Les étudiants bénéficiant d’un <strong>tiers-temps</strong> disposent automatiquement de durées adaptées (majorées d’un tiers) pour chaque question ; aucune démarche n’est nécessaire le jour de l’examen.</li>
       <li>Chaque question a son propre minuteur. À la fin du temps, la réponse en cours est envoyée automatiquement. <strong>Il est impossible de revenir en arrière.</strong></li>
     </ul>
@@ -105,16 +105,17 @@ CONFIG = {
       <li>L’usage d’un assistant d’IA (ChatGPT, Gemini, Claude…), d’un moteur de recherche ou d’une aide extérieure est <strong>interdit</strong>. Vous devez composer seul(e).</li>
       <li>Sur ordinateur, l’examen se déroule en plein écran ; le copier-coller est désactivé.</li>
       <li>Chaque sortie de la page d’examen (changement d’onglet ou d’application, sortie du plein écran, mise en veille du téléphone) est <strong>enregistrée</strong>. Au bout de {max} sorties, l’examen est remis automatiquement. Désactivez vos notifications avant de commencer.</li>
-    </ul>
-    <h3>Notation</h3>
-    <ul>
-      <li>Choix unique : 2 points par bonne réponse.</li>
-      <li>Réponses multiples : 2 points si toutes les bonnes cases, et seulement elles, sont cochées.</li>
-      <li>Vrai / faux : 1 point par affirmation correctement jugée ; pas de points négatifs.</li>
-      <li>Questions rédigées : 5 points chacune, corrigées par l’enseignante après l’examen.</li>
-      <li>Une absence de réponse ou une réponse hors délai vaut 0.</li>
-      <li>L’examen totalise 23 points. <strong>Note finale sur 20 = somme des points obtenus − 3.</strong></li>
+      <li>Votre activité sur la page est enregistrée.</li>
     </ul>`
+  //  <h3>Notation</h3>
+  //  <ul>
+   //   <li>Choix unique : 2 points par bonne réponse.</li>
+    //  <li>Réponses multiples : 2 points si toutes les bonnes cases, et seulement elles, sont cochées.</li>
+    //  <li>Vrai / faux : 1 point par affirmation correctement jugée ; pas de points négatifs.</li>
+    //  <li>Questions rédigées : 5 points chacune, corrigées par l’enseignante après l’examen.</li>
+    //  <li>Une absence de réponse ou une réponse hors délai vaut 0.</li>
+    //  <li>L’examen totalise 23 points. <strong>Note finale sur 20 = somme des points obtenus − 3.</strong></li>
+    // </ul>`
 };
 // ===============================================================================
 

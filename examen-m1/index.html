@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Examen en ligne</title>
+<style>
+:root{--bg:#f3f5f7;--ink:#1d2733;--mute:#5d6b7a;--line:#cfd7de;--accent:#1f6f78;--warn:#b3402a;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#bar{position:fixed;top:0;left:0;height:6px;width:100%;background:var(--accent);transform-origin:left;transition:transform .25s linear,background .3s}
+#bar.low{background:var(--warn)}
+main{max-width:720px;margin:0 auto;padding:48px 20px}
+h1{font:600 28px/1.2 Georgia,serif;margin:0 0 8px}
+h3{margin:26px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px}
+label{display:block;margin:16px 0 4px;font-weight:600}
+input[type=text],input[type=email],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+textarea{resize:vertical}
+button{margin-top:20px;padding:11px 22px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 16px inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sec{background:#fff;color:var(--accent);border:1px solid var(--accent);margin-left:8px}
+:focus-visible{outline:3px solid #7fb8bf;outline-offset:2px}
+.meta{display:flex;justify-content:space-between;color:var(--mute);margin-bottom:16px}
+#clock{font-variant-numeric:tabular-nums;font-weight:600}
+#stem{white-space:pre-line;color:var(--mute);margin:0 0 12px}
+#qtext{white-space:pre-line;font:400 20px/1.45 Georgia,serif;margin:0 0 20px}
+.prompt{white-space:pre-line;font:400 18px/1.45 Georgia,serif;margin:18px 0 8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:6px;margin:8px 0;cursor:pointer;font-weight:400}
+.opt:has(input:checked){border-color:var(--accent);background:#eaf4f5}
+.vf{display:flex;gap:12px}.vf .opt{flex:1;justify-content:center;font-weight:600;font-size:18px}
+.tag{display:inline-block;background:#eaf4f5;color:var(--accent);border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+.hint{color:var(--mute);margin:4px 0 0;font-size:14px}
+#err{color:var(--warn);margin-top:12px;min-height:1.4em}
+#quiz{user-select:none;-webkit-user-select:none}
+#quiz textarea{user-select:text;-webkit-user-select:text}
+#pbadge{width:fit-content;background:#eaf4f5;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:2px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+#btext{font-size:20px}
+#warn{background:#fbeae6;color:var(--warn);border:1px solid #e3b4a9;border-radius:6px;padding:10px 12px;margin-bottom:16px}
+#mark{position:fixed;inset:-50%;display:flex;flex-wrap:wrap;gap:50px 80px;transform:rotate(-20deg);opacity:.10;pointer-events:none;font:600 17px sans-serif;z-index:5;overflow:hidden}
+#consignes li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){#bar{transition:none}}
+/* téléphone */
+@media (max-width:600px){main{padding:20px 10px}.card{padding:16px}h1{font-size:22px}#qtext{font-size:18px}.prompt{font-size:16px}
+  button{width:100%;margin-left:0!important;padding:14px}.opt{padding:14px 12px}.vf .opt{padding:18px 8px}#mark{font-size:14px;gap:36px 50px}}
+@media (hover:none){.kbd{display:none}}
+</style>
+</head>
+<body>
+<div id="bar" hidden></div>
+<div id="mark" aria-hidden="true"></div>
+<main>
+  <section id="login" class="card">
+    <h1 id="title"></h1>
+    <div id="consignes"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:26px 0 4px">
+    <h3>Connexion</h3>
+    <label for="name">Nom complet</label><input id="name" type="text" autocomplete="name">
+    <label for="email">E-mail universitaire</label><input id="email" type="email" autocomplete="email">
+    <label for="code">Code d’accès</label><input id="code" type="text" autocomplete="off" spellcheck="false">
+    <p class="hint">Votre code personnel vous a été envoyé par e-mail.</p>
+    <div id="adminbox" hidden><label style="font-weight:400"><input id="restart" type="checkbox"> Test admin : recommencer ma tentative</label></div>
+    <button id="go">Commencer l’examen</button><button id="demo" type="button" class="sec">Faire un essai (non noté)</button>
+  </section>
+  <section id="quiz" class="card" hidden>
+    <div id="pbadge" hidden>Essai – non noté</div>
+    <div id="warn" role="alert" hidden></div>
+    <div class="meta"><span id="count"></span><span id="clock" aria-live="off"></span></div>
+    <div id="q"></div>
+    <button id="next">Valider la réponse</button>
+  </section>
+  <section id="brk" class="card" hidden><h1>Pause</h1><p id="btext"></p></section>
+  <section id="end" class="card" hidden><h1 id="endH"></h1><p id="endP"></p><button id="back" type="button" hidden>Retour à la connexion</button></section>
+  <div id="err" role="alert"></div>
+</main>
+<script>
+// =====================  RÉGLAGES DE L'EXAMEN (à adapter)  =====================
+const API = 'https://exam-m1.iana-atanassova.workers.dev/'; // adresse du Worker Cloudflare, ex. https://exam-m1.<compte>.workers.dev
+const CONFIG = {
+  titre: 'Examen en ligne – Méthodes et Outils en TAL (Master TAL)',
+  contact: 'votre enseignante',    // affiché en cas de problème, ex. une adresse e-mail
+  maxSorties: 5,                   // doit correspondre à MAX_FLAGS du Worker
+  filigrane: 'Examen universitaire pour un diplôme de Master. Réponses IA interdites.',
+  filigraneDemo: 'Questions de Démo.',
+  // Consignes affichées avant la connexion (HTML autorisé ici, c'est vous qui l'écrivez).
+  consignes: `
+    <h3>Consignes</h3>
+    <ul>
+      <li><strong>Date :</strong> vendredi 18 décembre 2026. Vous choisissez votre créneau : <strong>entre 9 h et 12 h</strong> ou <strong>entre 14 h et 17 h</strong>. L’examen ne peut être commencé qu’à l’intérieur d’un créneau, et une seule fois.</li>
+      <li>L’examen peut se passer sur ordinateur (recommandé) ou sur téléphone. Prévoyez une connexion stable et environ 20 minutes.</li>
+      <li>L’examen comporte quatre types de questions : des questions à choix unique et des questions à réponses multiples (<strong>90 secondes</strong> chacune), des séries d’affirmations <strong>vrai / faux</strong> (<strong>20 secondes</strong> par affirmation) et des questions à réponse rédigée (<strong>4 minutes</strong>).</li>
+      <li>Chaque question a son propre minuteur. À la fin du temps, la réponse en cours est envoyée automatiquement. <strong>Il est impossible de revenir en arrière.</strong></li>
+      <li>Les questions sont tirées au hasard parmi plusieurs variantes : chaque étudiant reçoit un sujet différent.</li>
+      <li>Vous n’avez droit qu’à <strong>une seule tentative</strong>. Un essai non noté (questions de démonstration) est possible à tout moment avant l’examen.</li>
+    </ul>
+    <h3>⚠️ Règles</h3>
+    <ul>
+      <li>L’utilisation de vos <strong>documents de cours est autorisée</strong>.</li>
+      <li>L’usage d’un assistant d’IA (ChatGPT, Gemini, Claude…), d’un moteur de recherche ou d’une aide extérieure est <strong>interdit</strong>. Vous devez composer seul(e).</li>
+      <li>Sur ordinateur, l’examen se déroule en plein écran ; le copier-coller est désactivé.</li>
+      <li>Chaque sortie de la page d’examen (changement d’onglet ou d’application, sortie du plein écran, mise en veille du téléphone) est <strong>enregistrée</strong>. Au bout de {max} sorties, l’examen est remis automatiquement. Désactivez vos notifications avant de commencer.</li>
+    </ul>
+    <h3>Notation</h3>
+    <ul>
+      <li>Choix unique : 2 points par bonne réponse.</li>
+      <li>Réponses multiples : 2 points si toutes les bonnes cases, et seulement elles, sont cochées.</li>
+      <li>Vrai / faux : 1 point par affirmation correctement jugée ; pas de points négatifs.</li>
+      <li>Questions rédigées : 5 points chacune, corrigées par l’enseignante après l’examen.</li>
+      <li>Une absence de réponse ou une réponse hors délai vaut 0.</li>
+    </ul>`
+};
+// ===============================================================================
+
+const $ = id => document.getElementById(id);
+const showAdmin = () => { $('adminbox').hidden = location.hash !== '#admin'; };
+showAdmin(); window.addEventListener('hashchange', showAdmin);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+document.title = CONFIG.titre; $('title').textContent = CONFIG.titre;
+$('consignes').innerHTML = CONFIG.consignes.replace('{max}', CONFIG.maxSorties);
+
+const SERVER = [ // messages techniques du serveur
+  [/^(No active exam|Invalid session)\..*$/, 'Session d’examen introuvable. Rechargez la page et reconnectez-vous.'],
+  [/^Not authorised\..*$/, 'Accès refusé.']
+];
+const tr = m => { const r = SERVER.find(x => x[0].test(m)); return r ? r[1] : m; };
+let cur = 0, tok = '', email = '', timer = null, deadline = 0, total = 1, busy = false, kind = '', practice = false;
+
+async function call(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) }); // pas d'en-tête personnalisé : évite la requête préalable CORS
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+const show = id => ['login', 'quiz', 'brk', 'end'].forEach(s => $(s).hidden = s !== id);
+const words = t => (t.trim().match(/\S+/g) || []).length;
+const tokKey = () => 'tok:' + email + (practice ? ':demo' : '');
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+
+async function begin(isPractice) {
+  practice = isPractice;
+  try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+  email = $('email').value.trim().toLowerCase();
+  $('err').textContent = '';
+  try {
+    const d = await call({ action: 'start', name: $('name').value, email, code: $('code').value, token: store.get(tokKey()) || '', restart: $('restart').checked, demo: practice });
+    if (d.token) { tok = d.token; store.set(tokKey(), tok); } else tok = store.get(tokKey());
+    render(d);
+  } catch (e) { $('err').textContent = tr(e.message); if (document.fullscreenElement) document.exitFullscreen(); }
+}
+$('go').onclick = () => begin(false);
+$('demo').onclick = () => begin(true);
+$('back').onclick = () => location.reload();
+
+function render(d) {
+  clearInterval(timer);
+  if (d.done) {
+    $('bar').hidden = true;
+    $('endH').textContent = practice ? 'Essai terminé' : 'Examen terminé';
+    $('endP').textContent = practice ? 'Ce n’était qu’un essai, non noté. Revenez à la page de connexion pour passer l’examen lorsque la fenêtre d’examen sera ouverte.' : 'Vos réponses ont été enregistrées. Vous pouvez fermer cette page.';
+    $('back').hidden = !practice; show('end'); return;
+  }
+  if (d.break) {
+    $('bar').hidden = true; show('brk'); busy = false;
+    const end = Date.now() + d.wait * 1000, paint = () => { $('btext').innerHTML = 'Faites une courte pause. La question ' + d.idx + ' démarre automatiquement dans <strong>' + Math.max(0, Math.ceil((end - Date.now()) / 1000)) + '</strong> secondes.'; };
+    paint();
+    timer = setInterval(() => {
+      paint(); if (Date.now() < end) return;
+      clearInterval(timer);
+      const next = async () => { try { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} render(await call({ action: 'state', email, token: tok, demo: practice })); } catch (e) { setTimeout(next, 2000); } };
+      next();
+    }, 250);
+    return;
+  }
+  show('quiz'); busy = false; $('pbadge').hidden = !practice;
+  const wm = practice ? CONFIG.filigraneDemo : CONFIG.filigrane;
+  if ($('mark').dataset.t !== wm) { $('mark').replaceChildren(...Array.from({ length: 70 }, () => el('span', { textContent: wm }))); $('mark').dataset.t = wm; }
+  cur = d.idx; kind = d.kind; $('count').textContent = 'Étape ' + d.idx + ' sur ' + d.total;
+  const box = $('q'); box.replaceChildren(); // tout le contenu des questions est inséré comme texte, jamais comme HTML
+  if (d.kind === 'mcq') {
+    box.append(el('div', { className: 'tag', textContent: 'Choix unique' }), el('p', { id: 'qtext', textContent: d.stem }));
+    d.choices.forEach((c, i) => {
+      const r = el('input', { type: 'radio', name: 'c', value: i });
+      box.append(el('label', { className: 'opt' }, r, el('span', { textContent: c })));
+    });
+  } else if (d.kind === 'multi') {
+    box.append(el('div', { className: 'tag', textContent: 'Plusieurs réponses possibles' }), el('p', { id: 'qtext', textContent: d.stem }));
+    d.choices.forEach((c, i) => box.append(el('label', { className: 'opt' }, el('input', { type: 'checkbox', name: 'm', value: i }), el('span', { textContent: c }))));
+  } else if (d.kind === 'vf') {
+    box.append(el('div', { className: 'tag', textContent: 'Vrai ou faux – affirmation ' + d.item + ' / ' + d.items }));
+    if (d.stem) box.append(el('p', { id: 'stem', textContent: d.stem }));
+    box.append(el('p', { id: 'qtext', textContent: d.text }));
+    const row = el('div', { className: 'vf' });
+    [['V', 'Vrai'], ['F', 'Faux']].forEach(([v, t]) => row.append(el('label', { className: 'opt' }, el('input', { type: 'radio', name: 'c', value: v }), el('span', { textContent: t }))));
+    box.append(row, el('p', { className: 'hint kbd', textContent: 'Raccourcis clavier : V ou F, puis Entrée.' }), el('p', { className: 'hint', textContent: 'Sans validation, votre choix est envoyé automatiquement à la fin du temps.' }));
+  } else {
+    box.append(el('div', { className: 'tag', textContent: 'Réponse rédigée' }));
+    d.parts.forEach((p, k) => {
+      const ta = el('textarea', { className: 'essay', rows: Math.max(4, Math.round((p.lines || 4) * 1.4)) });
+      ta.setAttribute('aria-label', 'Votre réponse' + (d.parts.length > 1 ? ' (partie ' + (k + 1) + ')' : ''));
+      const hint = el('p', { className: 'hint' });
+      ta.oninput = () => { hint.textContent = words(ta.value) + ' mots'; }; ta.oninput();
+      box.append(el('p', { className: 'prompt', textContent: (d.parts.length > 1 ? (k + 1) + '. ' : '') + p.prompt }), ta, hint);
+    });
+  }
+  $('next').disabled = false;
+  total = d.remaining || 1; deadline = Date.now() + d.remaining * 1000;
+  $('bar').hidden = false; tick();
+  timer = setInterval(tick, 250);
+  const first = box.querySelector('textarea'); if (first && matchMedia('(hover:hover)').matches) first.focus({ preventScroll: true }); // pas de clavier imposé sur téléphone
+  window.scrollTo(0, 0);
+}
+
+function tick() {
+  const left = Math.max(0, (deadline - Date.now()) / 1000);
+  const m = Math.floor(left / 60), s = Math.ceil(left % 60);
+  $('clock').textContent = m + ':' + String(s === 60 ? 59 : s).padStart(2, '0');
+  $('bar').style.transform = 'scaleX(' + Math.min(1, left / total) + ')';
+  $('bar').classList.toggle('low', left <= Math.min(10, total / 4));
+  if (left <= 0) submit(true);
+}
+
+async function submit(auto) {
+  if (busy) return; busy = true; clearInterval(timer);
+  let answer;
+  if (kind === 'open') answer = [...document.querySelectorAll('textarea.essay')].map(t => t.value);
+  else if (kind === 'multi') answer = [...document.querySelectorAll('input[name=m]:checked')].map(x => +x.value);
+  else { const pick = document.querySelector('input[name=c]:checked'); answer = pick ? pick.value : ''; }
+  $('next').disabled = true; $('err').textContent = '';
+  try { render(await call({ action: 'answer', email, token: tok, q: cur, answer, demo: practice })); }
+  catch (e) { $('err').textContent = tr(e.message) + ' Vérifiez votre connexion, puis cliquez sur « Valider la réponse ».'; busy = false; $('next').disabled = false; }
+}
+$('next').onclick = () => submit(false);
+document.addEventListener('keydown', e => { // V / F / Entrée pour les séries vrai-faux
+  if ($('quiz').hidden || kind !== 'vf' || busy) return;
+  const k = e.key.toUpperCase();
+  if (k === 'V' || k === 'F') { const r = document.querySelector('input[name=c][value=' + k + ']'); if (r) r.checked = true; }
+  else if (e.key === 'Enter') { e.preventDefault(); submit(false); }
+});
+
+// --- détection des sorties de la fenêtre d'examen ---
+let lastFlag = 0;
+async function report(event) {
+  if ($('quiz').hidden || Date.now() - lastFlag < 2500) return; // une même sortie peut déclencher plusieurs événements
+  lastFlag = Date.now();
+  try {
+    const d = await call({ action: 'flag', email, token: tok, event, demo: practice });
+    if (d.locked) { render({ done: true }); $('endP').textContent = 'Votre examen a été remis automatiquement car vous avez quitté la fenêtre d’examen trop de fois. En cas de problème, contactez ' + CONFIG.contact + '.'; }
+    else if (d.count) { const w = $('warn'); w.hidden = false; w.textContent = d.max > 0 ? 'Avertissement ' + d.count + ' sur ' + d.max + ' : quitter la fenêtre d’examen est enregistré. À ' + d.max + ', votre examen est remis automatiquement.' : 'Sortie de la fenêtre d’examen enregistrée.'; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) report('onglet masqué'); });
+window.addEventListener('blur', () => report('fenêtre quittée'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) report('sortie du plein écran'); });
+['contextmenu', 'copy', 'cut', 'dragstart'].forEach(ev => $('quiz').addEventListener(ev, e => { if (e.target.tagName !== 'TEXTAREA' || ev !== 'contextmenu') e.preventDefault(); }));
+$('quiz').addEventListener('paste', e => e.preventDefault());
+$('quiz').addEventListener('drop', e => e.preventDefault());
+</script>
+</body>
+</html>
